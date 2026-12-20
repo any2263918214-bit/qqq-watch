@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.env
+.alerts_state.json
+.venv/
+tests/sample_preview.json

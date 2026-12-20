@@ -1,0 +1,10 @@
+{
+  "symbol": "QQQ",
+  "ma_period": 150,
+  "rsi_period": 14,
+  "rsi_buy_below": 30,
+  "rsi_exit_above": 30,
+  "left_min_hold_days": 2,
+  "ma_slope_lookback": 1,
+  "near_alert_pct": 0.5
+}

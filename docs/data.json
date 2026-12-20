@@ -1,0 +1,9 @@
+{
+ "meta": {
+  "status": "not_configured",
+  "symbol": "QQQ",
+  "data_date": null,
+  "generated_at": null,
+  "note": "等待 GitHub Actions 首次运行 QQQ Daily Eval 生成数据"
+ }
+}

@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07090d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>QQQ 盯盘</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#07090d; --bg2:#05060a;
+  --line:rgba(255,255,255,.08);
+  --txt:#f5f7fa; --sub:#8b93a1; --mute:#5c6472;
+  --green:#30d158; --amber:#ff9f0a; --red:#ff453a; --blue:#4da3ff; --indigo:#5e5ce6;
+}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg2); color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
+
+.app{
+  position:relative;max-width:430px;margin:0 auto;min-height:100dvh;overflow:hidden;
+  background:var(--bg);
+  padding-bottom:calc(88px + env(safe-area-inset-bottom));
+}
+.app::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(520px 320px at 90% -6%,rgba(10,132,255,.18),transparent 70%),
+    radial-gradient(420px 280px at -10% 4%,rgba(94,92,230,.12),transparent 70%);
+}
+@media(min-width:520px){
+  .app{box-shadow:0 0 0 1px rgba(255,255,255,.07),0 40px 100px rgba(0,0,0,.55)}
+}
+
+/* ===== 顶部栏 ===== */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px 12px;
+  background:rgba(7,9,13,.74);
+  backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{
+  width:32px;height:32px;border-radius:10px;display:grid;place-items:center;
+  background:linear-gradient(135deg,#0a84ff,#5e5ce6);
+  font-weight:800;font-size:16px;color:#fff;
+  box-shadow:0 4px 14px rgba(10,132,255,.35);
+}
+.brand-name{font-size:16px;font-weight:700;letter-spacing:.2px;line-height:1.2}
+.brand-sub{font-size:11px;color:var(--sub);margin-top:2px}
+.top-status{
+  display:flex;align-items:center;gap:6px;font-size:11px;
+  padding:5px 10px;border-radius:999px;
+  background:rgba(255,255,255,.06);color:var(--sub);border:1px solid rgba(255,255,255,.1);
+}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block;flex:none}
+.dot-grey{color:#5c6472}
+.dot-green{color:var(--green)}
+.dot-amber{color:var(--amber)}
+.dot-red{color:var(--red)}
+
+main{position:relative;z-index:1}
+.view[hidden]{display:none}
+
+/* ===== 通用卡片 ===== */
+.card{
+  margin:12px 16px 0;padding:16px;border-radius:20px;
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.028));
+  border:1px solid var(--line);
+}
+.row{display:flex;align-items:center}
+.between{justify-content:space-between}
+.gap8{gap:8px}
+.eyebrow{font-size:11px;color:var(--sub);letter-spacing:.4px}
+.pill{font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill-amber{background:rgba(255,159,10,.14);color:var(--amber);border:1px solid rgba(255,159,10,.3)}
+.pill-green{background:rgba(48,209,88,.12);color:var(--green);border:1px solid rgba(48,209,88,.28)}
+.pill-grey{background:rgba(255,255,255,.06);color:var(--sub);border:1px solid rgba(255,255,255,.08)}
+.pill-blue{background:rgba(10,132,255,.14);color:var(--blue);border:1px solid rgba(10,132,255,.3)}
+.pill-red{background:rgba(255,69,58,.14);color:var(--red);border:1px solid rgba(255,69,58,.3)}
+.card-title{font-size:14px;font-weight:700}
+.card-sub{font-size:11px;color:var(--sub);margin-top:3px}
+.amber{color:var(--amber)}
+.up{color:var(--green)}
+.down{color:var(--red)}
+.muted{color:var(--sub)}
+.tiny{font-size:11px}
+.linkbtn{font-size:12px;color:var(--blue);font-weight:500}
+.disclaimer{text-align:center;font-size:10px;color:#4a5260;margin:16px 0 4px}
+
+/* ===== 盯盘页 ===== */
+.status-strip{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 0}
+.chip{font-size:11px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--sub);border:1px solid rgba(255,255,255,.06)}
+.strip-right{font-size:11px;color:var(--sub)}
+
+.signal-card{
+  padding:18px;border-color:rgba(255,255,255,.1);
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));
+}
+.signal-card.buy{
+  border-color:rgba(48,209,88,.3);
+  background:radial-gradient(360px 200px at 100% 0%,rgba(48,209,88,.16),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));
+}
+.signal-card.sell{
+  border-color:rgba(255,69,58,.3);
+  background:radial-gradient(360px 200px at 100% 0%,rgba(255,69,58,.16),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));
+}
+.signal-card.hold{
+  border-color:rgba(10,132,255,.3);
+  background:radial-gradient(360px 200px at 100% 0%,rgba(10,132,255,.14),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));
+}
+.signal-price{margin-top:16px}
+.signal-price .lbl{font-size:11px;color:var(--sub);line-height:1.5}
+.signal-price .big{font-size:42px;font-weight:700;letter-spacing:-1px;line-height:1.08;font-variant-numeric:tabular-nums;margin-top:2px}
+.signal-price .big-sm{font-size:32px;letter-spacing:-.5px}
+.subrow{margin-top:12px;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.foot{margin-top:10px;font-size:11px;color:var(--mute)}
+
+.wrow{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid rgba(255,255,255,.06)}
+.wrow:first-of-type{margin-top:6px}
+.w-main{flex:1;min-width:0}
+.w-name{font-size:14px;font-weight:600}
+.w-desc{font-size:11px;color:var(--sub);margin-top:2px;line-height:1.45}
+.w-right{text-align:right;flex:none}
+.w-num{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.w-sub{font-size:10px;margin-top:2px;color:var(--sub)}
+
+.quote{text-align:right}
+.q-price{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.q-chg{font-size:11px;margin-top:2px}
+.chartbox{margin-top:12px}
+.chartbox svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:14px;margin-top:8px}
+.lg{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--sub)}
+.lg-line{width:14px;height:2px;border-radius:2px;display:inline-block}
+.lg-line.price{background:#f5f7fa}
+.lg-line.ma{background:var(--indigo)}
+.lg-line.strat{background:var(--blue)}
+.lg-line.hold{background:#6a7280}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.metric{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.05);border-radius:12px;padding:8px 6px;text-align:center}
+.m-lbl{display:block;font-size:10px;color:var(--sub)}
+.m-val{display:block;font-size:13px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.sig-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid rgba(255,255,255,.06)}
+.sig-date{width:52px;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;flex:none}
+.sig-main{flex:1;min-width:0}
+.sig-name{font-size:13px;font-weight:600}
+.sig-sub{font-size:11px;color:var(--sub);margin-top:2px}
+.sig-ret{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;flex:none;white-space:nowrap}
+
+/* ===== 策略页 ===== */
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:14px 20px 0;font-size:12px;color:var(--sub)}
+.strat-name{font-size:15px;font-weight:700}
+.strat-desc{font-size:12px;color:var(--sub);line-height:1.6;margin:10px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.param{font-size:11px;color:#c2c9d4;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);padding:3px 8px;border-radius:7px}
+.strat-foot{margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.06)}
+.strat-state{font-size:12px;font-weight:600;color:#c9d1dd}
+.rule-list{margin:10px 0 0;padding-left:18px;font-size:12px;color:var(--sub);line-height:1.85}
+
+/* ===== 复盘页 ===== */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 16px 0}
+.stat{margin:0;padding:13px 14px;border-radius:16px}
+.stat-lbl{display:block;font-size:11px;color:var(--sub)}
+.stat-val{display:block;font-size:24px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.stat-val em{font-style:normal;font-size:12px;font-weight:600;color:var(--sub);margin-left:2px}
+.stat-sub{display:block;font-size:10px;color:var(--mute);margin-top:3px;line-height:1.4}
+
+/* ===== 空状态 ===== */
+.empty-card{padding:26px 18px;text-align:center}
+.empty-icon{font-size:26px;line-height:1}
+.empty-p{font-size:12px;color:var(--sub);text-align:center;padding:16px 0 6px;margin:0}
+
+/* ===== 底部导航 ===== */
+.tabbar{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:430px;z-index:60;
+  display:grid;grid-template-columns:repeat(3,1fr);
+  padding:6px 10px calc(6px + env(safe-area-inset-bottom));
+  background:rgba(10,12,17,.82);
+  backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);
+  border-top:1px solid rgba(255,255,255,.07);
+}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 4px;color:#6a7280;font-size:10px;font-weight:600;letter-spacing:.2px}
+.tab svg{width:22px;height:22px}
+.tab.active{color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== 顶部栏 ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">Q</div>
+      <div class="brand-text">
+        <div class="brand-name">QQQ 盯盘</div>
+        <div class="brand-sub">MA150 + RSI14 · 日线策略</div>
+      </div>
+    </div>
+    <div class="top-status" id="topStatus"><i class="dot"></i><span>加载中</span></div>
+  </header>
+
+  <main>
+    <!-- ===== 视图：盯盘 ===== -->
+    <section class="view" id="view-home"></section>
+
+    <!-- ===== 视图：策略 ===== -->
+    <section class="view" id="view-strategy" hidden>
+      <div class="section-head">
+        <span>策略规则 · MA150 + RSI14</span>
+        <span>每日 07:00 自动评估</span>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <div class="row gap8"><span class="dot dot-green"></span><span class="strat-name">右侧趋势买入</span></div>
+          <span class="pill pill-green">3 项同满足</span>
+        </div>
+        <p class="strat-desc">T 日收盘 &gt; MA150、T-1 日收盘 &gt; MA150、MA150 斜率向上 —— 三项同时满足时，T 日收盘确认买入。</p>
+        <div class="chips">
+          <span class="param">均线 MA150</span><span class="param">斜率 = 今日 &gt; 昨日</span><span class="param">收盘确认</span>
+        </div>
+        <div class="row between strat-foot">
+          <span class="strat-state" id="stratRightState">等待首次评估</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <div class="row gap8"><span class="dot dot-amber"></span><span class="strat-name">左侧超跌抄底</span></div>
+          <span class="pill pill-amber">无视均线</span>
+        </div>
+        <p class="strat-desc">T 日收盘 RSI(14) &lt; 30 即买；至少持有至 T+2 收盘（从 T+2 收盘起才评估离场）。</p>
+        <div class="chips">
+          <span class="param">RSI 14</span><span class="param">阈值 &lt; 30</span><span class="param">最少持有至 T+2</span>
+        </div>
+        <div class="row between strat-foot">
+          <span class="strat-state" id="stratLeftState">等待首次评估</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <div class="row gap8"><span class="dot dot-red"></span><span class="strat-name">统一离场清仓</span></div>
+          <span class="pill pill-red">2 项同满足</span>
+        </div>
+        <p class="strat-desc">连续两日收盘 &lt; MA150，且 T 日 RSI(14) &gt; 30 —— 两项同时满足时清仓；若 RSI 仍 ≤ 30 则继续持有，等 RSI &gt; 30 再卖。</p>
+        <div class="chips">
+          <span class="param">连续 2 日 &lt; MA150</span><span class="param">RSI 14 &gt; 30</span><span class="param">空仓不适用</span>
+        </div>
+        <div class="row between strat-foot">
+          <span class="strat-state" id="stratExitState">等待首次评估</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">口径说明</div>
+        <ul class="rule-list">
+          <li>MA150、RSI14 均含当日收盘价，RSI 采用 Wilder 平滑。</li>
+          <li>MA150 斜率向上 = 今日 MA150 &gt; 昨日 MA150。</li>
+          <li>左侧抄底最少持有至 T+2 收盘：从 T+2 收盘起才评估离场信号。</li>
+          <li>同一时间最多一档仓位，买入 / 卖出价按信号日收盘价记录。</li>
+          <li>离场按“2 项同满足”字面口径：离场当日需同时满足 连续两日收盘 &lt; MA150 且 RSI &gt; 30。</li>
+          <li>每日 07:00（HKT）自动评估；盘中 Finnhub WebSocket 实时预警；只提醒，不自动下单。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">数据源</div>
+        <p class="strat-desc">日线历史：Alpaca 免费层（2016 年至今，SIP 收盘日线）；盘中实时：Finnhub 免费层 WebSocket（QQQ 单标的）；推送：飞书机器人；页面：GitHub Pages。</p>
+      </div>
+
+      <p class="disclaimer">仅供个人研究参考，不构成投资建议</p>
+    </section>
+
+    <!-- ===== 视图：复盘 ===== -->
+    <section class="view" id="view-review" hidden></section>
+  </main>
+
+  <!-- ===== 底部导航 ===== -->
+  <nav class="tabbar" aria-label="主导航">
+    <a class="tab active" href="#/home" data-tab="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12h4l2.8-7.5 5.4 15 2.8-7.5h4"/></svg>
+      <span>盯盘</span>
+    </a>
+    <a class="tab" href="#/strategy" data-tab="strategy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+      <span>策略</span>
+    </a>
+    <a class="tab" href="#/review" data-tab="review">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V6M4 20h16"/><path d="M8 16l3.5-4 3 2 4.5-6"/></svg>
+      <span>复盘</span>
+    </a>
+  </nav>
+</div>
+
+<script>
+/* ================= 工具 ================= */
+var state = { data: null, error: null };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+  });
+}
+function fmtMoney(v) { return v == null ? '—' : '$' + Number(v).toFixed(2); }
+function fmtPct(v) {
+  if (v == null) return '—';
+  var n = Number(v);
+  return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
+}
+function clsPct(v) { return v == null ? '' : (v >= 0 ? 'up' : 'down'); }
+function fmtUpdated(iso) {
+  if (!iso) return '—';
+  var s = String(iso);
+  return s.length >= 16 ? s.slice(5, 16).replace('T', ' ') : s;
+}
+function chartPaths(data, min, max, W, H, P) {
+  var d = '', started = false;
+  data.forEach(function (v, i) {
+    if (v == null) return;
+    var x = P + (W - P * 2) * (i / (data.length - 1));
+    var y = P + (H - P * 2) * (1 - (v - min) / (max - min));
+    d += (started ? ' L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1);
+    started = true;
+  });
+  return d;
+}
+
+/* ================= 未就绪状态 ================= */
+function notReady() {
+  var err = state.error ? '<div class="foot" style="margin-top:8px">读取 data.json 失败：' + esc(state.error) + '</div>' : '';
+  return '<div class="card empty-card">' +
+    '<div class="empty-icon">⏳</div>' +
+    '<div class="card-title" style="margin-top:8px">等待首次评估</div>' +
+    '<p class="strat-desc" style="margin-top:8px">页面数据由 GitHub Actions 每日 07:00（HKT）自动生成。' +
+    '先在仓库 Secrets 配置 Alpaca / Finnhub / 飞书密钥，再到 Actions 页手动运行一次「QQQ Daily Eval」即可生成。</p>' +
+    err + '</div>';
+}
+
+/* ================= 盯盘页 ================= */
+function heroHtml(d) {
+  var L = d.latest, P = d.position, T = d.today, sig = T.signal;
+  if (sig && sig.type === 'buy') {
+    return '<div class="card signal-card buy">' +
+      '<div class="row between"><span class="eyebrow">今日信号 · ' + esc(sig.date) + ' 收盘</span><span class="pill pill-green">买入信号</span></div>' +
+      '<div class="signal-price"><div class="lbl">' + esc(sig.label) + ' · 信号价（收盘）</div><div class="big">' + fmtMoney(sig.price) + '</div></div>' +
+      '<div class="row between subrow"><span>MA150 ' + fmtMoney(sig.ma150) + '</span><span>RSI14 ' + (sig.rsi14 == null ? '—' : sig.rsi14) + '</span></div>' +
+      '<div class="foot">按策略于下一交易日执行；本工具只提醒，不自动下单</div></div>';
+  }
+  if (sig && sig.type === 'sell') {
+    return '<div class="card signal-card sell">' +
+      '<div class="row between"><span class="eyebrow">今日信号 · ' + esc(sig.date) + ' 收盘</span><span class="pill pill-red">清仓信号</span></div>' +
+      '<div class="signal-price"><div class="lbl">' + esc(sig.label) + ' · 信号价（收盘）</div><div class="big">' + fmtMoney(sig.price) + '</div></div>' +
+      '<div class="row between subrow"><span>MA150 ' + fmtMoney(sig.ma150) + '</span><span>RSI14 ' + (sig.rsi14 == null ? '—' : sig.rsi14) + '</span></div>' +
+      '<div class="foot">按策略清仓；本工具只提醒，不自动下单</div></div>';
+  }
+  if (P.holding) {
+    var holdTxt = P.min_hold_remaining > 0 ? ('最少持有期还需 ' + P.min_hold_remaining + ' 个交易日') : '已可评估离场';
+    return '<div class="card signal-card hold">' +
+      '<div class="row between"><span class="eyebrow">今日信号 · ' + esc(L.date) + ' 收盘</span><span class="pill pill-blue">无新信号 · 持仓中</span></div>' +
+      '<div class="signal-price"><div class="lbl">' + esc(P.entry_label) + ' · ' + esc(P.entry_date) + ' 入场 ' + fmtMoney(P.entry_price) + '</div>' +
+      '<div class="big ' + clsPct(P.unrealized_pct) + '">' + fmtPct(P.unrealized_pct) + '</div></div>' +
+      '<div class="row between subrow"><span>浮动盈亏（按最新收盘）</span><span>持有 ' + P.days_held + ' 个交易日</span></div>' +
+      '<div class="foot">今日收盘未满足离场条件，继续持有 · ' + holdTxt + '</div></div>';
+  }
+  return '<div class="card signal-card idle">' +
+    '<div class="row between"><span class="eyebrow">今日信号 · ' + esc(L.date) + ' 收盘</span><span class="pill pill-grey">无信号</span></div>' +
+    '<div class="signal-price"><div class="lbl">当前状态</div><div class="big big-sm">空仓等待</div></div>' +
+    '<div class="foot">今日收盘未满足任何买入条件；下一交易日关注下方触发价</div></div>';
+}
+
+function watchHtml(d) {
+  var W = d.watch;
+  var rb = W.right_buy || {}, lb = W.left_buy || {}, ex = W.exit || {};
+  var rbVal = rb.possible ? '&gt; ' + fmtMoney(rb.trigger_price) : '—';
+  var rbSub = rb.possible ? '可触发' : '前提不满足';
+  var lbVal = lb.possible ? '&lt; ' + fmtMoney(lb.trigger_price) : '—';
+  var lbSub = 'RSI 现值 ' + (lb.current_rsi == null ? '—' : lb.current_rsi);
+  var exVal = '—', exSub;
+  if (!ex.applicable) { exSub = '空仓不适用'; }
+  else if (ex.possible) { exVal = fmtMoney(ex.low) + ' – ' + fmtMoney(ex.high); exSub = '区间内触发'; }
+  else { exSub = '暂不可触发'; }
+  return '<div class="card">' +
+    '<div class="row between"><div class="card-title">下一交易日触发价</div><span class="tiny muted">以收盘价确认</span></div>' +
+    '<div class="wrow"><span class="dot dot-green"></span>' +
+      '<div class="w-main"><div class="w-name">右侧趋势买入</div><div class="w-desc">' + esc(rb.note || '') + '</div></div>' +
+      '<div class="w-right"><div class="w-num">' + rbVal + '</div><div class="w-sub">' + rbSub + '</div></div></div>' +
+    '<div class="wrow"><span class="dot dot-amber"></span>' +
+      '<div class="w-main"><div class="w-name">左侧超跌抄底</div><div class="w-desc">' + esc(lb.note || '') + '</div></div>' +
+      '<div class="w-right"><div class="w-num">' + lbVal + '</div><div class="w-sub">' + lbSub + '</div></div></div>' +
+    '<div class="wrow"><span class="dot dot-red"></span>' +
+      '<div class="w-main"><div class="w-name">统一离场清仓</div><div class="w-desc">' + esc(ex.note || '') + '</div></div>' +
+      '<div class="w-right"><div class="w-num">' + exVal + '</div><div class="w-sub">' + exSub + '</div></div></div>' +
+    '</div>';
+}
+
+function sigRowHtml(s) {
+  var isSell = s.type === 'sell';
+  return '<div class="sig-row">' +
+    '<span class="sig-date">' + esc(String(s.date).slice(5)) + '</span>' +
+    '<div class="sig-main"><div class="sig-name"><span class="dot ' + (isSell ? 'dot-red' : 'dot-green') + '" style="margin-right:6px"></span>' + esc(s.label) + '</div>' +
+    '<div class="sig-sub">' + fmtMoney(s.price) + (s.rsi14 == null ? '' : ' · RSI ' + s.rsi14) + '</div></div>' +
+    '<span class="sig-ret ' + (isSell ? 'down' : 'up') + '">' + (isSell ? '卖出' : '买入') + '</span></div>';
+}
+
+function renderHome() {
+  var el = $('view-home'), d = state.data;
+  if (!d || !d.meta || d.meta.status !== 'ok') { el.innerHTML = notReady(); return; }
+  var L = d.latest, m = d.meta;
+  var recent = (d.recent_signals || []).map(sigRowHtml).join('') || '<p class="empty-p">尚无历史信号</p>';
+  var distTxt = (L.dist_ma_pct > 0 ? '+' : '') + L.dist_ma_pct + '%';
+  el.innerHTML =
+    '<div class="status-strip"><span class="chip">● 数据正常 · ' + esc(L.date) + ' 收盘</span>' +
+    '<span class="strip-right">更新 ' + esc(fmtUpdated(m.generated_at)) + '</span></div>' +
+    heroHtml(d) +
+    watchHtml(d) +
+    '<div class="card">' +
+      '<div class="row between"><div><div class="card-title">QQQ 走势</div><div class="card-sub">近 ' + d.chart.dates.length + ' 个交易日 · 收盘价与 MA150</div></div>' +
+      '<div class="quote"><div class="q-price">' + fmtMoney(L.close) + '</div><div class="q-chg ' + clsPct(L.change_pct) + '">' + fmtPct(L.change_pct) + '</div></div></div>' +
+      '<div class="chartbox" id="priceChart"></div>' +
+      '<div class="legend"><span class="lg"><i class="lg-line price"></i>收盘价</span><span class="lg"><i class="lg-line ma"></i>MA150</span></div>' +
+      '<div class="metrics">' +
+        '<div class="metric"><span class="m-lbl">MA150</span><span class="m-val">' + L.ma150.toFixed(2) + '</span></div>' +
+        '<div class="metric"><span class="m-lbl">RSI14</span><span class="m-val">' + L.rsi14.toFixed(1) + '</span></div>' +
+        '<div class="metric"><span class="m-lbl">距 MA150</span><span class="m-val">' + distTxt + '</span></div>' +
+        '<div class="metric"><span class="m-lbl">MA150 斜率</span><span class="m-val">' + (L.slope_up ? '↑ 向上' : '↓ 向下') + '</span></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card list-card">' +
+      '<div class="row between"><div class="card-title">最近信号</div><a class="linkbtn" href="#/review">全部复盘</a></div>' +
+      recent +
+    '</div>' +
+    '<p class="disclaimer">仅供个人参考，不构成投资建议</p>';
+  drawPriceChart(d);
+}
+
+function drawPriceChart(d) {
+  var el = $('priceChart');
+  if (!el) return;
+  var W = 340, H = 150, P = 8;
+  var closes = d.chart.close, ma = d.chart.ma150;
+  var vals = closes.concat(ma.filter(function (v) { return v != null; }));
+  var min = Math.min.apply(null, vals) - 2, max = Math.max.apply(null, vals) + 2;
+  var pr = chartPaths(closes, min, max, W, H, P);
+  var maD = chartPaths(ma, min, max, W, H, P);
+  var lastX = P + (W - P * 2);
+  var lastY = P + (H - P * 2) * (1 - (closes[closes.length - 1] - min) / (max - min));
+  var baseY = H - P;
+  el.innerHTML =
+    '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-label="QQQ 收盘价与 MA150 走势">' +
+      '<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#0a84ff" stop-opacity=".26"/><stop offset="1" stop-color="#0a84ff" stop-opacity="0"/>' +
+      '</linearGradient></defs>' +
+      '<path d="' + pr + ' L' + lastX.toFixed(1) + ',' + baseY + ' L' + P + ',' + baseY + ' Z" fill="url(#pg)"/>' +
+      '<path d="' + maD + '" fill="none" stroke="#5e5ce6" stroke-width="1.5" stroke-linejoin="round" opacity=".9"/>' +
+      '<path d="' + pr + '" fill="none" stroke="#f5f7fa" stroke-width="2" stroke-linejoin="round"/>' +
+      '<circle cx="' + lastX.toFixed(1) + '" cy="' + lastY.toFixed(1) + '" r="3.2" fill="#0a84ff" stroke="#0a0c12" stroke-width="1.5"/>' +
+    '</svg>';
+}
+
+/* ================= 复盘页 ================= */
+function renderReview() {
+  var el = $('view-review'), d = state.data;
+  if (!d || !d.meta || d.meta.status !== 'ok') { el.innerHTML = notReady(); return; }
+  var st = d.stats, P = d.position;
+  var avgTxt = st.avg_return_pct == null ? '—' : ((st.avg_return_pct > 0 ? '+' : '') + st.avg_return_pct.toFixed(2) + '<em>%</em>');
+  var cumTxt = st.cum_strategy_pct == null ? '—' : ((st.cum_strategy_pct > 0 ? '+' : '') + st.cum_strategy_pct.toFixed(1) + '<em>%</em>');
+  var wrTxt = st.win_rate == null ? '—' : (st.win_rate + '<em>%</em>');
+
+  var trades = (d.trades || []).map(function (t) {
+    var closed = t.status === 'closed';
+    var sub = closed
+      ? fmtMoney(t.entry_price) + ' → ' + fmtMoney(t.exit_price) + ' · ' + t.days + ' 天'
+      : fmtMoney(t.entry_price) + ' → 现价 ' + fmtMoney(d.latest.close) + ' · 持有 ' + t.days + ' 天';
+    var badge = closed ? '' : ' <span class="pill pill-blue">持仓中</span>';
+    return '<div class="sig-row">' +
+      '<span class="sig-date">' + esc(String(t.entry_date).slice(2)) + '</span>' +
+      '<div class="sig-main"><div class="sig-name">' + esc(t.entry_label) + badge + '</div><div class="sig-sub">' + sub + '</div></div>' +
+      '<span class="sig-ret ' + clsPct(t.return_pct) + '">' + fmtPct(t.return_pct) + '</span></div>';
+  }).join('') || '<p class="empty-p">样本区间内暂无交易</p>';
+
+  el.innerHTML =
+    '<div class="stat-grid">' +
+      '<div class="card stat"><span class="stat-lbl">已平仓回合</span><span class="stat-val">' + st.closed_trades + '<em>次</em></span><span class="stat-sub">' + (P.holding ? '当前持仓中' : '当前空仓') + '</span></div>' +
+      '<div class="card stat"><span class="stat-lbl">胜率</span><span class="stat-val">' + wrTxt + '</span><span class="stat-sub">' + st.wins + ' 胜 · ' + st.losses + ' 负</span></div>' +
+      '<div class="card stat"><span class="stat-lbl">平均单笔收益</span><span class="stat-val ' + clsPct(st.avg_return_pct) + '">' + avgTxt + '</span><span class="stat-sub">平均持有 ' + (st.avg_days == null ? '—' : st.avg_days) + ' 天</span></div>' +
+      '<div class="card stat"><span class="stat-lbl">策略累计</span><span class="stat-val ' + clsPct(st.cum_strategy_pct) + '">' + cumTxt + '</span><span class="stat-sub">买入持有 ' + fmtPct(st.cum_buyhold_pct) + ' · 自 ' + esc(st.start_date || '—') + '</span></div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="card-title">策略净值 vs 买入持有</div>' +
+      '<div class="card-sub">起点 = 1.0 · ' + esc(st.start_date || '—') + ' 起</div>' +
+      '<div class="chartbox" id="equityChart"></div>' +
+      '<div class="legend"><span class="lg"><i class="lg-line strat"></i>策略跟随</span><span class="lg"><i class="lg-line hold"></i>买入持有</span></div>' +
+    '</div>' +
+    '<div class="card list-card">' +
+      '<div class="row between"><div class="card-title">交易记录</div><span class="tiny muted">' + (d.trades || []).length + ' 笔 · 含持仓中</span></div>' +
+      trades +
+    '</div>' +
+    '<p class="disclaimer">仅供个人参考，不构成投资建议</p>';
+  drawEquityChart(st.equity);
+}
+
+function drawEquityChart(eq) {
+  var el = $('equityChart');
+  if (!el || !eq || !eq.dates || !eq.dates.length) { if (el) el.innerHTML = '<p class="empty-p">暂无净值数据</p>'; return; }
+  var W = 340, H = 170, P = 10;
+  var all = eq.strategy.concat(eq.buyhold);
+  var min = Math.min.apply(null, all) - 0.05, max = Math.max.apply(null, all) + 0.05;
+  var d1 = chartPaths(eq.strategy, min, max, W, H, P);
+  var d2 = chartPaths(eq.buyhold, min, max, W, H, P);
+  var grid = '';
+  for (var g = 0; g < 3; g++) {
+    var gy = P + (H - P * 2) * (g / 2);
+    grid += '<line x1="' + P + '" y1="' + gy + '" x2="' + (W - P) + '" y2="' + gy + '" stroke="rgba(255,255,255,.06)" stroke-width="1"/>';
+  }
+  el.innerHTML =
+    '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-label="策略净值与买入持有对比">' +
+      grid +
+      '<path d="' + d2 + '" fill="none" stroke="#6a7280" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<path d="' + d1 + '" fill="none" stroke="#0a84ff" stroke-width="2.2" stroke-linejoin="round"/>' +
+    '</svg>';
+}
+
+/* ================= 策略页状态 ================= */
+function renderStrategyState() {
+  var d = state.data;
+  var ok = d && d.meta && d.meta.status === 'ok';
+  if (!ok) {
+    $('stratRightState').textContent = '等待首次评估';
+    $('stratLeftState').textContent = '等待首次评估';
+    $('stratExitState').textContent = '等待首次评估';
+    return;
+  }
+  var W = d.watch, L = d.latest;
+  $('stratRightState').textContent = W.right_buy.possible
+    ? '下一交易日可触发 · 收盘 > ' + fmtMoney(W.right_buy.trigger_price)
+    : '前提不满足（今日收盘未站上 MA150）';
+  $('stratLeftState').textContent = 'RSI14 现值 ' + L.rsi14.toFixed(1) +
+    ' · 触发价 ' + (W.left_buy.possible ? '< ' + fmtMoney(W.left_buy.trigger_price) : '—');
+  if (!W.exit.applicable) {
+    $('stratExitState').textContent = '当前空仓，不适用';
+  } else if (W.exit.possible) {
+    $('stratExitState').textContent = '持仓中 · 收盘落在 ' + fmtMoney(W.exit.low) + ' – ' + fmtMoney(W.exit.high) + ' 触发';
+  } else {
+    $('stratExitState').textContent = '持仓中 · ' + (W.exit.note || '暂不可触发');
+  }
+}
+
+/* ================= 顶部状态 & 路由 ================= */
+function renderTop() {
+  var el = $('topStatus'), d = state.data;
+  if (d && d.meta && d.meta.status === 'ok') {
+    el.innerHTML = '<i class="dot dot-green"></i><span>' + esc(d.meta.data_date) + ' 收盘</span>';
+  } else {
+    el.innerHTML = '<i class="dot dot-grey"></i><span>等待数据</span>';
+  }
+}
+
+function renderAll() {
+  renderTop();
+  renderHome();
+  renderReview();
+  renderStrategyState();
+}
+
+var VIEW_IDS = { home: 'view-home', strategy: 'view-strategy', review: 'view-review' };
+function route() {
+  var key = location.hash.replace(/^#\/?/, '') || 'home';
+  var cur = VIEW_IDS[key] ? key : 'home';
+  Object.keys(VIEW_IDS).forEach(function (k) {
+    document.getElementById(VIEW_IDS[k]).hidden = (k !== cur);
+  });
+  document.querySelectorAll('.tab').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-tab') === cur);
+  });
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+
+async function boot() {
+  try {
+    var res = await fetch('./data.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    state.data = await res.json();
+  } catch (e) {
+    state.error = String(e && e.message ? e.message : e);
+    state.data = null;
+  }
+  renderAll();
+  route();
+}
+boot();
+</script>
+</body>
+</html>

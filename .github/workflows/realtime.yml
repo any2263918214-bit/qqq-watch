@@ -1,0 +1,42 @@
+name: QQQ Intraday Watch
+
+# 盘中 Finnhub WebSocket 实时预警（QQQ 单标的）
+# 两班接力（UTC，周一至周五）：
+#   第一班 13:25 UTC 启动 → 覆盖 9:25 ET 开盘（夏令时 13:30 UTC / 冬令时 14:30 UTC），最长运行 238 分钟
+#   第二班 17:27 UTC 启动 → 若第一班未结束会排队，等其退出后接手，一直听到 16:05 ET 收盘
+on:
+  schedule:
+    - cron: "25 13 * * 1-5"
+    - cron: "27 17 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqq-intraday-watch
+  cancel-in-progress: false
+
+jobs:
+  listen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 250
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Listen to Finnhub trades
+        env:
+          FINNHUB_TOKEN: ${{ secrets.FINNHUB_TOKEN }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          MAX_RUN_MINUTES: "238"
+        run: python -m engine.realtime_listener

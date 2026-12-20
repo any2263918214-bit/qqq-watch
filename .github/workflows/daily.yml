@@ -1,0 +1,54 @@
+name: QQQ Daily Eval
+
+# 每个交易日收盘后评估（美股收盘 16:00 ET = 05:00 HKT 冬令时 / 04:00 HKT 夏令时）
+# 07:00 HKT = 23:00 UTC（前一日）
+on:
+  schedule:
+    - cron: "0 23 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qqq-daily-eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Daily evaluation
+        env:
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+        run: python -m engine.daily_run
+
+      - name: Commit docs/data.json
+        run: |
+          git config user.name "qqq-watch-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/data.json
+          if git diff --cached --quiet; then
+            echo "docs/data.json unchanged"
+          else
+            git commit -m "chore: update docs/data.json ($(TZ=Asia/Hong_Kong date '+%Y-%m-%d %H:%M') HKT)"
+            git push
+          fi

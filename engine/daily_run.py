@@ -1,8 +1,8 @@
-"""每日收盘后评估：拉 Alpaca 日线 -> 计算策略 -> 写 docs/data.json -> 飞书推送。
+"""每日收盘后评估：拉日线（Twelve Data 主源 / Yahoo 兜底）-> 计算策略 -> 写 docs/data.json -> 飞书推送。
 
 环境变量：
-  ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY   Alpaca 免费 API 密钥（必填）
-  FEISHU_WEBHOOK                              飞书自定义机器人 webhook（可选）
+  TWELVE_DATA_API_KEY   Twelve Data 免费 API key（主数据源；不配时自动用 Yahoo Finance 兜底）
+  FEISHU_WEBHOOK        飞书自定义机器人 webhook（可选）
 """
 import json
 import os
@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from .alpaca_data import fetch_with_fallback
+from .market_data import fetch_daily
 from .notify import send_feishu
 from .payload import build_payload
 
@@ -87,30 +87,31 @@ def build_daily_brief(data):
     else:
         lines.append("· 统一离场清仓：%s" % ex.get("note", "暂不可触发"))
     lines.append("_数据：%s（%s）· 仅供个人参考，不构成投资建议_" % (
-        data["meta"].get("source", "Alpaca"), data["meta"]["data_date"]))
+        data["meta"].get("source", "日线"), data["meta"]["data_date"]))
     return ("QQQ 每日盯盘 · %s 收盘" % L["date"], lines, "blue")
 
 
 def main() -> int:
     cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-    key = (os.getenv("ALPACA_API_KEY_ID") or "").strip()
-    secret = (os.getenv("ALPACA_API_SECRET_KEY") or "").strip()
+    twelve_key = (os.getenv("TWELVE_DATA_API_KEY") or "").strip()
     webhook = (os.getenv("FEISHU_WEBHOOK") or "").strip()
-    if not key or not secret:
-        print("ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY 未配置，跳过本次评估")
-        return 0
+    if not twelve_key:
+        print("TWELVE_DATA_API_KEY 未配置，本次直接使用 Yahoo Finance 兜底数据源")
 
     try:
-        bars = fetch_with_fallback(cfg["symbol"], key, secret)
+        bars, source, warnings = fetch_daily(cfg["symbol"], twelve_key or None)
     except Exception as e:  # noqa: BLE001
         print("fetch daily bars failed:", e)
         return 1
+    for w in warnings:
+        print("warning:", w)
 
     prev = _load_prev()
-    payload = build_payload(bars, cfg, datetime.now(HKT).isoformat(timespec="seconds"))
+    payload = build_payload(bars, cfg, datetime.now(HKT).isoformat(timespec="seconds"),
+                            source=source, warnings=warnings)
     DATA_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
-    print("data.json updated: data_date=%s bars=%d closed_trades=%s" % (
-        payload["meta"]["data_date"], payload["meta"]["bars"],
+    print("data.json updated: data_date=%s bars=%d source=%s closed_trades=%s" % (
+        payload["meta"]["data_date"], payload["meta"]["bars"], source,
         payload["stats"]["closed_trades"]))
 
     prev_date = None

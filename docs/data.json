@@ -2,10 +2,10 @@
  "meta": {
   "status": "ok",
   "symbol": "QQQ",
-  "generated_at": "2026-12-30T11:17:16+08:00",
-  "data_date": "2026-12-29",
+  "generated_at": "2026-12-31T11:29:10+08:00",
+  "data_date": "2026-12-30",
   "source": "Yahoo Finance 日线（兜底）",
-  "bars": 2763,
+  "bars": 2764,
   "warnings": []
  },
  "config": {
@@ -19,28 +19,28 @@
   "near_alert_pct": 0.5
  },
  "latest": {
-  "date": "2026-12-29",
-  "close": 674.72,
-  "prev_close": 678.67,
-  "change_pct": -0.58,
-  "ma150": 704.21,
-  "ma150_prev": 704.58,
+  "date": "2026-12-30",
+  "close": 669.63,
+  "prev_close": 674.72,
+  "change_pct": -0.75,
+  "ma150": 703.81,
+  "ma150_prev": 704.21,
   "slope_up": false,
-  "rsi14": 54.0,
+  "rsi14": 51.9,
   "close_gt_ma": false,
   "prev_close_gt_ma": false,
   "two_days_below": true,
-  "dist_ma_pct": -4.19
+  "dist_ma_pct": -4.86
  },
  "position": {
   "holding": false
  },
  "today": {
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "signal": null
  },
  "watch": {
-  "from_date": "2026-12-29",
+  "from_date": "2026-12-30",
   "right_buy": {
    "possible": false,
    "trigger_price": null,
@@ -48,20 +48,20 @@
     {
      "label": "T-1 日收盘 > MA150",
      "ok": false,
-     "value": "674.72 ≤ 704.21"
+     "value": "669.63 ≤ 703.81"
     },
     {
      "label": "MA150 斜率向上",
      "ok": false,
-     "value": "704.58 → 704.21"
+     "value": "704.21 → 703.81"
     }
    ],
    "note": "今日收盘未站上 MA150，明日右侧买入前提不成立"
   },
   "left_buy": {
    "possible": true,
-   "trigger_price": 576.61,
-   "current_rsi": 54.0,
+   "trigger_price": 583.25,
+   "current_rsi": 51.9,
    "note": "收盘价 < 触发价 → RSI(14) 跌破 30 → 触发左侧超跌抄底"
   },
   "exit": {
@@ -70,20 +70,19 @@
    "note": "当前空仓，统一离场规则不适用"
   },
   "engine": {
-   "prev_close": 674.719970703125,
-   "avg_gain": 5.090264271078991,
-   "avg_loss": 4.330184405628509,
+   "prev_close": 669.6300048828125,
+   "avg_gain": 4.72667396600192,
+   "avg_loss": 4.384454506677366,
    "period": 14,
    "rsi_buy_below": 30.0,
    "rsi_exit_above": 30.0,
-   "ma_sum_tail": 104901.70001220703,
+   "ma_sum_tail": 104835.7300415039,
    "ma_period": 150
   },
   "near_alert_pct": 0.5
  },
  "chart": {
   "dates": [
-   "2026-07-10",
    "2026-07-13",
    "2026-07-14",
    "2026-07-15",
@@ -202,10 +201,10 @@
    "2026-12-23",
    "2026-12-24",
    "2026-12-28",
-   "2026-12-29"
+   "2026-12-29",
+   "2026-12-30"
   ],
   "close": [
-   725.51,
    711.74,
    719.69,
    717.74,
@@ -324,10 +323,10 @@
    677.26,
    680.84,
    678.67,
-   674.72
+   674.72,
+   669.63
   ],
   "ma150": [
-   647.51,
    648.09,
    648.74,
    649.35,
@@ -446,7 +445,8 @@
    705.06,
    704.84,
    704.58,
-   704.21
+   704.21,
+   703.81
   ]
  },
  "recent_signals": [
@@ -733,7 +733,7 @@
   "best_pct": 74.99,
   "worst_pct": 0.03,
   "cum_strategy_pct": 705.4,
-  "cum_buyhold_pct": 478.4,
+  "cum_buyhold_pct": 474.1,
   "start_date": "2016-08-08",
   "equity": {
    "dates": [
@@ -1173,7 +1173,7 @@
     "2026-12-08",
     "2026-12-16",
     "2026-12-24",
-    "2026-12-29"
+    "2026-12-30"
    ],
    "strategy": [
     1.0,
@@ -2051,7 +2051,7 @@
     5.56991,
     5.477411,
     5.836605,
-    5.78414
+    5.740506
    ]
   }
  }
